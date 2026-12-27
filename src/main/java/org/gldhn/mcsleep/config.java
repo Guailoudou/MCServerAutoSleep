@@ -20,6 +20,7 @@ public class config {
                 properties.setProperty("MaxZero","3");
                 properties.setProperty("NoOneClose","true");
                 properties.setProperty("Sleep","true");
+                properties.setProperty("ForceAnsi","true");
                 properties.setProperty("LogLevel","2");
                 properties.setProperty("MOTD","§a服务器正在休眠中...§r\n§e点击进入以启动服务器§r");
                 properties.setProperty("StartMessage","§a服务器正在启动中，请稍候...§r");
@@ -39,6 +40,7 @@ public class config {
             LogLevel = Integer.parseInt(properties.getProperty("LogLevel"));
             NoOneClose = Boolean.parseBoolean(properties.getProperty("NoOneClose"));
             Sleep = Boolean.parseBoolean(properties.getProperty("Sleep"));
+            ForceAnsi = Boolean.parseBoolean(properties.getProperty("ForceAnsi", "true"));
             MOTD = properties.getProperty("MOTD", "§a服务器正在休眠中...§r\n§e点击进入以启动服务器§r");
             StartMessage = properties.getProperty("StartMessage", "§a服务器正在启动中，请稍候...§r");
             common.Logger("配置文件读取成功",3);
@@ -47,6 +49,7 @@ public class config {
             common.Logger("MaxZero: " + MaxZero,3);
             common.Logger("NoOneClose: " + NoOneClose,3);
             common.Logger("Sleep: " + Sleep,3);
+            common.Logger("ForceAnsi: " + ForceAnsi,3);
             common.Logger("LogLevel: " + LogLevel,3);
             common.Logger("MOTD: " + MOTD,3);
             common.Logger("StartMessage: " + StartMessage,3);
@@ -61,6 +64,7 @@ public class config {
         properties.setProperty("MaxZero", String.valueOf(MaxZero));
         properties.setProperty("NoOneClose", String.valueOf(NoOneClose));
         properties.setProperty("Sleep", String.valueOf(Sleep));
+        properties.setProperty("ForceAnsi", String.valueOf(ForceAnsi));
         properties.setProperty("LogLevel", String.valueOf(LogLevel));
         properties.setProperty("MOTD",MOTD);
         properties.setProperty("StartMessage",StartMessage);
@@ -77,6 +81,8 @@ public class config {
     private static Boolean NoOneClose = true;
     //是否自动关闭后进休眠
     private static Boolean Sleep = true;
+    //是否强制子进程输出 ANSI 颜色（服务端经管道启动时默认会禁用颜色）
+    private static Boolean ForceAnsi = true;
     //计数器
     private static Integer Count = 0;
     //日志等级
@@ -140,6 +146,14 @@ public class config {
 
     public static void setSleep(Boolean sleep) {
         Sleep = sleep;
+    }
+
+    public static Boolean getForceAnsi() {
+        return ForceAnsi;
+    }
+
+    public static void setForceAnsi(Boolean forceAnsi) {
+        ForceAnsi = forceAnsi;
     }
 
     public static String getMOTD() {

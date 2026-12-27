@@ -43,6 +43,9 @@ public class RunJarWithArgs {
         List<String> commandList = parseCommand(commandString);;
 
         ProcessBuilder processBuilder = new ProcessBuilder(commandList);
+        if (config.getForceAnsi()) {
+            applyForceAnsi(commandString, commandList, processBuilder);
+        }
 //        processBuilder.redirectInput(ProcessBuilder.Redirect.INHERIT);
         try {
             // 启动进程
@@ -151,6 +154,45 @@ public class RunJarWithArgs {
         }
     }
 
+
+    // 子进程 stdout 是管道而非终端，服务端的 TerminalConsoleAppender 会因此
+    // 自动禁用控制台颜色。强制开启 ANSI 颜色输出；jline 扩展输入保持关闭，
+    // 避免干扰管道 stdin 的命令转发与定时 stop。
+    private static void applyForceAnsi(String commandString,
+                                       List<String> commandList,
+                                       ProcessBuilder processBuilder) {
+        // 用户已在启动命令里指定 terminal.ansi 时尊重其设置，不注入
+        if (commandString.contains("terminal.ansi")) {
+            return;
+        }
+        String ansiArg = "-Dterminal.ansi=true";
+        String jlineArg = commandString.contains("terminal.jline")
+                ? null : "-Dterminal.jline=false";
+
+        String exe = commandList.isEmpty() ? "" : commandList.get(0);
+        String base = exe.replace('\\', '/');
+        base = base.substring(base.lastIndexOf('/') + 1);
+        if (base.equals("java") || base.equals("java.exe")) {
+            // 直接启动 JVM：参数插在 java 之后
+            // ProcessBuilder 持有同一 list 引用，start() 时读取，插入会生效
+            int idx = 1;
+            commandList.add(idx++, ansiArg);
+            if (jlineArg != null) {
+                commandList.add(idx, jlineArg);
+            }
+        } else {
+            // 脚本/包装器：经环境变量传给其中启动的 JVM
+            String opts = ansiArg + (jlineArg == null ? "" : " " + jlineArg);
+            processBuilder.environment().merge(
+                    "JAVA_TOOL_OPTIONS", opts,
+                    (old, add) -> old + " " + add);
+        }
+
+        String term = processBuilder.environment().get("TERM");
+        if (term == null || term.isEmpty() || term.equals("dumb")) {
+            processBuilder.environment().put("TERM", "xterm-256color");
+        }
+    }
 
     private static List<String> parseCommand(String commandString) {
         List<String> result = new ArrayList<>();
